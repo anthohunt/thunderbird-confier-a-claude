@@ -122,7 +122,7 @@ async function handOff(msg, instruction) {
     if (items && items[0] && items[0].filename) {
       folderAbs = items[0].filename.replace(/[\\/][^\\/]+$/, "");
     }
-  } catch (e) { /* the host falls back on folderRel */ }
+  } catch (e) { /* folderAbs stays null: the host answers with a clear error */ }
 
   const resp = await messenger.runtime.sendNativeMessage(HOST, {
     folderAbs,
@@ -181,16 +181,26 @@ async function download(url, relPath) {
   setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 60000);
   return id;
 }
+const DOWNLOAD_TIMEOUT_MS = 120000;
+// Resolves when the download ends (complete, failed or timed out). The state is also read
+// once after the listener is set: a small blob can finish before the listener exists.
 function waitComplete(id) {
   return new Promise((resolve) => {
+    let timer = null;
+    function done() {
+      messenger.downloads.onChanged.removeListener(listener);
+      clearTimeout(timer);
+      resolve(); // one failed attachment must not fail the whole batch
+    }
     function listener(delta) {
       if (delta.id !== id) return;
-      if ((delta.state && delta.state.current === "complete") || delta.error) {
-        messenger.downloads.onChanged.removeListener(listener);
-        resolve(); // one failed attachment must not fail the whole batch
-      }
+      if ((delta.state && delta.state.current !== "in_progress") || delta.error) done();
     }
     messenger.downloads.onChanged.addListener(listener);
+    timer = setTimeout(done, DOWNLOAD_TIMEOUT_MS);
+    messenger.downloads.search({ id }).then((items) => {
+      if (items && items[0] && items[0].state !== "in_progress") done();
+    }, () => {});
   });
 }
 
@@ -228,7 +238,7 @@ function stripHtml(s) {
 function normSubject(s) {
   return (s || "").replace(/^((re|fwd?|fw|tr|aw|wg)\s*:\s*)+/gi, "").trim();
 }
-const DIACRITICS = /[̀-ͯ]/g;
+const DIACRITICS = /[\u0300-\u036f]/g;
 function slugify(s) {
   return (s || "")
     .normalize("NFD").replace(DIACRITICS, "")

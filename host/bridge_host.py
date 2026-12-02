@@ -11,7 +11,7 @@ import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import load_config, read_message, write_message  # noqa: E402
+from common import load_config, make_private_dir, read_message, write_message  # noqa: E402
 
 CFG = load_config()
 QUEUE = CFG["queue_dir"]
@@ -52,8 +52,9 @@ def reader():
 
 def main():
     import json
-    os.makedirs(INBOX, exist_ok=True)
-    os.makedirs(OUTBOX, exist_ok=True)
+    make_private_dir(QUEUE)
+    make_private_dir(INBOX)
+    make_private_dir(OUTBOX)
     log("host started (pid %d)" % os.getpid())
     threading.Thread(target=reader, daemon=True).start()
     while True:

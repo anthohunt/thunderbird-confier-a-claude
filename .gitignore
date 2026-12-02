@@ -6,4 +6,4 @@ host/*.bat
 host/manifests/
 config.json
 node_modules/
-RAPPORT-PREPARATION.md
+.pytest_cache/

@@ -1,0 +1,13 @@
+[project]
+name = "thunderbird-confier-a-claude"
+version = "3.0.0"
+description = "Hand a Thunderbird thread to a command-line AI agent, and let it open pre-filled replies."
+requires-python = ">=3.8"
+license = { text = "Apache-2.0" }
+dependencies = []   # standard library only
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
