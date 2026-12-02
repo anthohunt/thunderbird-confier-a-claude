@@ -16,12 +16,18 @@ def config_dir():
 
 
 def load_config():
-    """Settings file: $TB_CONFIRMER_CONFIG or <config dir>/config.json. Missing file = defaults."""
-    path = os.environ.get("TB_CONFIRMER_CONFIG") or os.path.join(config_dir(), "config.json")
+    """Settings file: $HAND_TO_AI_CONFIG or <config dir>/config.json. Missing file = defaults.
+
+    TB_CONFIRMER_CONFIG, the earlier name of the variable, is still read as a fallback."""
+    path = (os.environ.get("HAND_TO_AI_CONFIG") or os.environ.get("TB_CONFIRMER_CONFIG")
+            or os.path.join(config_dir(), "config.json"))
     cfg = {}
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
-            cfg = json.load(f)
+            try:
+                cfg = json.load(f)
+            except ValueError as e:
+                raise ValueError("invalid settings file %s: %s" % (path, e)) from None
     defaults = {
         "command": ["claude"],           # the agent started in the mail folder
         "prompt_as_argument": True,      # append the prompt as the last argument

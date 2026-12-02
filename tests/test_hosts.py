@@ -9,7 +9,7 @@ cfg_path = os.path.join(tmp, "config.json")
 queue = os.path.join(tmp, "queue")
 json.dump({"command": ["touch", "agent-started"], "prompt_as_argument": False, "terminal": ["sh"],
            "queue_dir": queue}, open(cfg_path, "w"))
-ENV = dict(os.environ, TB_CONFIRMER_CONFIG=cfg_path)
+ENV = dict(os.environ, HAND_TO_AI_CONFIG=cfg_path)
 
 
 def frame(obj):

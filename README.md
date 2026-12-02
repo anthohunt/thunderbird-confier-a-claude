@@ -60,7 +60,7 @@ python3 cli/tb_reply.py --mode new --to a@example.org --subject "Invoices" --bod
 <details>
 <summary>Settings</summary>
 
-`~/.config/thunderbird-confier-a-claude/config.json` (Windows: `%APPDATA%\thunderbird-confier-a-claude\config.json`), or the file named by `TB_CONFIRMER_CONFIG`. Every key is optional; see `config.example.json`.
+`~/.config/thunderbird-confier-a-claude/config.json` (Windows: `%APPDATA%\thunderbird-confier-a-claude\config.json`), or the file named by `HAND_TO_AI_CONFIG`. Every key is optional; see `config.example.json`.
 
 | Key | Default | Meaning |
 |---|---|---|
