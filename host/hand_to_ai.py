@@ -92,7 +92,10 @@ def handle(msg):
     cmd = terminal_prefix(cfg) + [launcher]
     kwargs = {"cwd": folder, "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     if os.name == "nt":
-        kwargs["creationflags"] = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+        # Thunderbird runs native hosts in a job object that is closed with the host: without
+        # CREATE_BREAKAWAY_FROM_JOB the agent's window dies as soon as this host exits.
+        kwargs["creationflags"] = 0x00000008 | 0x00000200 | 0x01000000  # DETACHED_PROCESS |
+        # CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB
     else:
         kwargs["start_new_session"] = True
     subprocess.Popen(cmd, **kwargs)
