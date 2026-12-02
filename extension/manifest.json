@@ -10,7 +10,7 @@
     "48": "icons/robot-48.png",
     "64": "icons/robot-64.png"
   },
-  "applications": {
+  "browser_specific_settings": {
     "gecko": {
       "id": "hand-to-ai@example.org",
       "strict_min_version": "115.0"
@@ -22,8 +22,7 @@
     "downloads",
     "notifications",
     "nativeMessaging",
-    "compose",
-    "accountsRead"
+    "compose"
   ],
   "background": {
     "scripts": ["background.js", "reply.js"]

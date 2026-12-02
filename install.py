@@ -30,7 +30,8 @@ HOSTS = {  # native host name -> (python file, description)
 
 def extension_id():
     with open(os.path.join(EXT_DIR, "manifest.json"), encoding="utf-8") as f:
-        return json.load(f)["applications"]["gecko"]["id"]
+        m = json.load(f)
+    return (m.get("browser_specific_settings") or m["applications"])["gecko"]["id"]
 
 
 def manifest_dirs():
