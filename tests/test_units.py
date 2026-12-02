@@ -102,11 +102,12 @@ def test_windows_launcher_never_contains_mail_text(cfg_file, tmp_path, monkeypat
     prompt = 'Subject: Invoice " & calc.exe & "\nsecond line %PATH%'
     path = hand_to_ai.write_launcher(cfg, str(tmp_path), prompt)
     monkeypatch.undo()
-    with open(path, encoding="utf-8") as f:
-        bat = f.read()
+    with open(path, "rb") as f:
+        bat = f.read().decode("utf-8")
+    assert "\r\r\n" not in bat
     assert path.endswith("launch.bat")
     assert "calc.exe" not in bat and "%PATH%" not in bat
-    assert bat.splitlines()[-1] == 'claude --model 50%% "' + hand_to_ai.WINDOWS_PROMPT + '"'
+    assert bat.split("\r\n")[-2] == 'claude --model 50%% "' + hand_to_ai.WINDOWS_PROMPT + '"'
 
 
 def test_install_help_does_not_install(tmp_path):
