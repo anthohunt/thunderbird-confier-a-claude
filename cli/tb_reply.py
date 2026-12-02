@@ -88,7 +88,7 @@ def main(argv=None):
         elif not (a.subject or a.author or a.header_message_id):
             fail("give at least --subject, --author or --header-message-id")
         atts = []
-        for path in split_list(a.attach):
+        for path in a.attach or []:   # paths are never split on commas: "report, final.pdf" is one file
             if not os.path.exists(path):
                 fail("attachment not found: " + path)
             with open(path, "rb") as f:
