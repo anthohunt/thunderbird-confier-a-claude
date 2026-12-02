@@ -98,7 +98,13 @@ def handle(msg):
         # CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB
     else:
         kwargs["start_new_session"] = True
-    subprocess.Popen(cmd, **kwargs)
+    try:
+        subprocess.Popen(cmd, **kwargs)
+    except OSError:
+        if os.name != "nt":
+            raise
+        kwargs["creationflags"] &= ~0x01000000  # the job may forbid breakaway: start it anyway
+        subprocess.Popen(cmd, **kwargs)
     return {"ok": True, "launcher": launcher}
 
 
