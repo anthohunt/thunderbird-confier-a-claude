@@ -6,3 +6,4 @@ host/*.bat
 host/manifests/
 config.json
 node_modules/
+.pytest_cache/
