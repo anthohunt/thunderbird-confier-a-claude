@@ -35,6 +35,12 @@ def load_config():
     return cfg
 
 
+def make_private_dir(path):
+    """Queue folders are trusted input (anyone who can write there can open compose windows):
+    create them readable and writable by the owner only (no effect on Windows ACLs)."""
+    os.makedirs(path, mode=0o700, exist_ok=True)
+
+
 def read_message(stream=None):
     """One native-messaging frame (4-byte length in native byte order, then UTF-8 JSON)."""
     stream = stream or sys.stdin.buffer

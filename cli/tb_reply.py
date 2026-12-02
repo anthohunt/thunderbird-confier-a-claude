@@ -25,7 +25,11 @@ import time
 import uuid
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "host"))
-from common import load_config  # noqa: E402
+from common import load_config, make_private_dir  # noqa: E402
+
+# Firefox and Thunderbird refuse native messages larger than 1 MB from the host to the add-on,
+# and attachments travel base64-encoded inside that message (+33 %).
+MAX_MESSAGE_BYTES = 1024 * 1024
 
 
 def fail(msg):
@@ -59,8 +63,9 @@ def main(argv=None):
 
     queue = load_config()["queue_dir"]
     inbox, outbox = os.path.join(queue, "inbox"), os.path.join(queue, "outbox")
-    os.makedirs(inbox, exist_ok=True)
-    os.makedirs(outbox, exist_ok=True)
+    make_private_dir(queue)
+    make_private_dir(inbox)
+    make_private_dir(outbox)
     cid = uuid.uuid4().hex
     cmd = {"id": cid}
 
@@ -98,6 +103,11 @@ def main(argv=None):
                          "dataB64": data})
         if atts:
             cmd["attachments"] = atts
+
+    size = len(json.dumps(cmd).encode("utf-8"))
+    if size > MAX_MESSAGE_BYTES - 1024:
+        fail("command too large for native messaging (%d KB, limit about 1000 KB): attach fewer or smaller files"
+             % (size // 1024))
 
     tmp, final = os.path.join(inbox, cid + ".tmp"), os.path.join(inbox, cid + ".json")
     with open(tmp, "w", encoding="utf-8") as f:
