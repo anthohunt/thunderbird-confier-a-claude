@@ -13,7 +13,7 @@ document.title = "Hand to AI: " + subject;
 
 function cancel() { window.close(); }
 
-async function confide() {
+async function handOver() {
   try {
     await messenger.runtime.sendMessage({ kind: "hand-to-ai:submit", id: msgId, instruction: instrEl.value.trim() });
   } catch (e) {
@@ -22,10 +22,10 @@ async function confide() {
   window.close();
 }
 
-document.getElementById("confide").addEventListener("click", confide);
+document.getElementById("hand-over").addEventListener("click", handOver);
 document.getElementById("cancel").addEventListener("click", cancel);
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") { e.preventDefault(); cancel(); }
-  else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); confide(); }
+  else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); handOver(); }
 });
 window.addEventListener("load", () => instrEl.focus());
