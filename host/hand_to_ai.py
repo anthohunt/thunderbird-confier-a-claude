@@ -7,6 +7,7 @@ command-line agent in a terminal window. Answers {ok: true} or {ok: false, error
 Set HAND_TO_AI_DRY_RUN=1 to write the files without starting anything (tests).
 """
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -16,36 +17,43 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import load_config, read_message, write_message  # noqa: E402
 
 DEFAULT_INSTRUCTION = "Read the thread and the attachments, then summarise what matters and what is expected of the user."
+# Windows .bat files cannot carry arbitrary text safely (cmd expands %, &, | and line breaks),
+# so on Windows the agent gets this fixed pointer to INSTRUCTIONS.md instead of the full prompt.
+WINDOWS_PROMPT = "Read INSTRUCTIONS.md in the current folder and follow it."
+PLACEHOLDER = re.compile(r"\{\{(SUBJECT|FROM|DATE|COUNT|THREAD|FOLDER|INSTRUCTION)\}\}")
 
 
 def render_prompt(cfg, msg, folder):
-    template = open(cfg["prompt_file"], encoding="utf-8").read()
+    with open(cfg["prompt_file"], encoding="utf-8") as f:
+        template = f.read()
     instruction = (msg.get("instruction") or "").strip() or DEFAULT_INSTRUCTION
     values = {
-        "{{SUBJECT}}": str(msg.get("subject", "")),
-        "{{FROM}}": str(msg.get("from", "")),
-        "{{DATE}}": str(msg.get("date", "")),
-        "{{COUNT}}": str(msg.get("messageCount", "")),
-        "{{THREAD}}": str(msg.get("thread", "")),
-        "{{FOLDER}}": folder,
-        "{{INSTRUCTION}}": "Instruction from the user: " + instruction,
+        "SUBJECT": str(msg.get("subject", "")),
+        "FROM": str(msg.get("from", "")),
+        "DATE": str(msg.get("date", "")),
+        "COUNT": str(msg.get("messageCount", "")),
+        "THREAD": str(msg.get("thread", "")),
+        "FOLDER": folder,
+        "INSTRUCTION": "Instruction from the user: " + instruction,
     }
-    for k, v in values.items():
-        template = template.replace(k, v)
-    return template
+    # One pass: a subject that contains "{{INSTRUCTION}}" stays literal text.
+    return PLACEHOLDER.sub(lambda m: values[m.group(1)], template)
 
 
 def write_launcher(cfg, folder, prompt):
     """Launcher script in the folder: avoids every quoting problem between terminal and shell."""
     cmd = list(cfg["command"])
-    if cfg["prompt_as_argument"]:
-        cmd.append(prompt)
     if os.name == "nt":
+        if cfg["prompt_as_argument"]:
+            cmd.append(WINDOWS_PROMPT)
         path = os.path.join(folder, "launch.bat")
-        quoted = " ".join(subprocess.list2cmdline([c]) for c in cmd)
+        # The command comes from the user's own config; double % so cmd does not expand it.
+        quoted = " ".join(subprocess.list2cmdline([c]) for c in cmd).replace("%", "%%")
         with open(path, "w", encoding="utf-8") as f:
             f.write('@echo off\r\ncd /d "%~dp0"\r\n' + quoted + "\r\n")
         return path
+    if cfg["prompt_as_argument"]:
+        cmd.append(prompt)
     ext = ".command" if sys.platform == "darwin" else ".sh"
     path = os.path.join(folder, "launch" + ext)
     with open(path, "w", encoding="utf-8") as f:
@@ -70,7 +78,9 @@ def terminal_prefix(cfg):
 
 def handle(msg):
     folder = msg.get("folderAbs")
-    if not folder or not os.path.isdir(folder):
+    if not folder:
+        raise RuntimeError("Thunderbird did not report where the mail folder was saved (downloads.search failed)")
+    if not os.path.isdir(folder):
         raise RuntimeError("mail folder not found: %r" % (folder,))
     cfg = load_config()
     prompt = render_prompt(cfg, msg, folder)
