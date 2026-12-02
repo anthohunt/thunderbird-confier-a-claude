@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Register the two native hosts for Thunderbird and build the extension package.
 
-  python3 install.py            install (hosts + extension/hand-to-ai.xpi)
-  python3 install.py --uninstall
+  python3 install.py              install (hosts + extension/hand-to-ai.xpi)
+  python3 install.py --uninstall  remove the host manifests, wrappers and package
+  python3 install.py --help
 
 Linux / macOS: writes the host manifests in the user-level Mozilla folders documented at
 https://developer.mozilla.org/en-US/Add-ons/WebExtensions/Native_manifests
@@ -10,9 +11,9 @@ Windows: writes the manifests next to the hosts and registers them under
 HKCU\\Software\\Mozilla\\NativeMessagingHosts\\<name>.
 The extension itself is installed from Thunderbird (see README).
 """
+import argparse
 import json
 import os
-import shutil
 import stat
 import sys
 import zipfile
@@ -20,6 +21,7 @@ import zipfile
 ROOT = os.path.dirname(os.path.abspath(__file__))
 HOST_DIR = os.path.join(ROOT, "host")
 EXT_DIR = os.path.join(ROOT, "extension")
+REG_KEY = r"Software\Mozilla\NativeMessagingHosts"
 HOSTS = {  # native host name -> (python file, description)
     "hand_to_ai": ("hand_to_ai.py", "Starts a command-line AI agent on a mail folder"),
     "claude_tb_bridge": ("bridge_host.py", "Relays reply/forward commands from the CLI to Thunderbird"),
@@ -68,7 +70,7 @@ def install():
             written.append(p)
         if os.name == "nt":
             import winreg
-            key = winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Mozilla\NativeMessagingHosts\\" + name)
+            key = winreg.CreateKey(winreg.HKEY_CURRENT_USER, REG_KEY + "\\" + name)
             winreg.SetValueEx(key, "", 0, winreg.REG_SZ, written[-1])
             winreg.CloseKey(key)
     xpi = os.path.join(EXT_DIR, "hand-to-ai.xpi")
@@ -92,7 +94,7 @@ def uninstall():
         if os.name == "nt":
             import winreg
             try:
-                winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\Mozilla\NativeMessagingHosts\\" + name)
+                winreg.DeleteKey(winreg.HKEY_CURRENT_USER, REG_KEY + "\\" + name)
             except OSError:
                 pass
         for ext in (".sh", ".bat"):
@@ -104,5 +106,12 @@ def uninstall():
         os.remove(xpi)
 
 
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--uninstall", action="store_true", help="remove what install wrote")
+    a = ap.parse_args(argv)
+    uninstall() if a.uninstall else install()
+
+
 if __name__ == "__main__":
-    uninstall() if "--uninstall" in sys.argv else install()
+    main()
