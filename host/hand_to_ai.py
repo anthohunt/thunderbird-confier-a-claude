@@ -49,7 +49,7 @@ def write_launcher(cfg, folder, prompt):
         path = os.path.join(folder, "launch.bat")
         # The command comes from the user's own config; double % so cmd does not expand it.
         quoted = " ".join(subprocess.list2cmdline([c]) for c in cmd).replace("%", "%%")
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="") as f:  # CRLF written as is, not doubled
             f.write('@echo off\r\ncd /d "%~dp0"\r\n' + quoted + "\r\n")
         return path
     if cfg["prompt_as_argument"]:

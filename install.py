@@ -47,7 +47,7 @@ def wrapper(name, script):
     """Native manifests need ONE executable path: a tiny wrapper that runs the right Python."""
     if os.name == "nt":
         path = os.path.join(HOST_DIR, name + ".bat")
-        with open(path, "w", encoding="ascii") as f:
+        with open(path, "w", encoding="ascii", newline="") as f:
             f.write('@echo off\r\n"%s" "%s" %%*\r\n' % (sys.executable, os.path.join(HOST_DIR, script)))
     else:
         path = os.path.join(HOST_DIR, name + ".sh")
