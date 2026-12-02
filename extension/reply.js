@@ -12,22 +12,28 @@
   const mx = globalThis.messenger || globalThis.browser;
   const HOST = "claude_tb_bridge";
   let port = null;
+  let retryMs = 5000; // doubles after each failure, up to 5 minutes, back to 5 s once connected
 
   function connect() {
     try {
       port = mx.runtime.connectNative(HOST);
     } catch (e) {
       console.error("[tb-bridge] connectNative failed:", e);
-      setTimeout(connect, 10000);
+      retryLater();
       return;
     }
-    port.onMessage.addListener(onCommand);
-    port.onDisconnect.addListener(() => {
-      console.warn("[tb-bridge] host disconnected, retry in 5 s", port && port.error ? port.error.message : "");
+    port.onMessage.addListener((cmd) => { retryMs = 5000; onCommand(cmd); });
+    port.onDisconnect.addListener((p) => {
+      console.warn("[tb-bridge] host disconnected, retry in " + retryMs / 1000 + " s", p && p.error ? p.error.message : "");
       port = null;
-      setTimeout(connect, 5000);
+      retryLater();
     });
     console.log("[tb-bridge] connected to native host");
+  }
+
+  function retryLater() {
+    setTimeout(connect, retryMs);
+    retryMs = Math.min(retryMs * 2, 300000);
   }
 
   async function onCommand(cmd) {
